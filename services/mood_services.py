@@ -91,15 +91,11 @@ class MoodGenerator:
         return emotions
 
     def map_emotions_to_moods(self, emotions: list[dict]):
-        '''
-        Map detected emotions to broader mood categories.
-        The mood categories are:
-        - animado
-        - triste
-        - calmo
-        - romantico
-        - pesado
-        '''
+        """Group emotions above the threshold into broad mood categories.
+
+        Sum the scores for each category and normalize the resulting scores
+        so they add up to one when at least one emotion is mapped.
+        """
         mood_mapping = {
             ("alegria", "entusiasmo", "diversão", "otimismo",
              "aprovação", "orgulho", "realização", "surpresa"): "animado",

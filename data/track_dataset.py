@@ -1,16 +1,10 @@
 import re
 import unicodedata
-from enum import Enum
 from math import isfinite
 from typing import List
 
 import numpy as np
 import pandas as pd
-
-
-class FilterType(Enum):
-    EUCLIDEAN = 1
-    COSINE = 2
 
 
 class TrackDataset:
@@ -34,7 +28,6 @@ class TrackDataset:
         genres: List[str],
         features=None,
         n_tracks=5,
-        filter_type: FilterType = FilterType.EUCLIDEAN,
     ):
         if not isinstance(n_tracks, int):
             raise TypeError("n_tracks must be an integer.")
@@ -45,7 +38,7 @@ class TrackDataset:
         df = self.filter_by_genres(df, genres)
         df = self.filter_by_popularity(df)
         df = self.remove_duplicate_songs(df)
-        df = self.filter_by_features(df, features, filter_type)
+        df = self.filter_by_features(df, features)
         return df.head(n_tracks).copy()
 
     def __len__(self):
@@ -104,31 +97,19 @@ class TrackDataset:
         self,
         df,
         features,
-        filter_type: FilterType = FilterType.EUCLIDEAN,
     ):
         if df.empty:
             print("Warning: No features to filter.")
             return pd.DataFrame()
         if features is None:
             return df.copy()
-        if not isinstance(filter_type, FilterType):
-            raise ValueError(f"Unsupported filter type: {filter_type}")
-
         energy, valence = self._validate_features(features)
         ranked_df = df.copy()
-
-        if filter_type == FilterType.EUCLIDEAN:
-            ranked_df['distance'] = self._euclidean_distance(
-                ranked_df,
-                energy,
-                valence,
-            )
-        else:
-            ranked_df['distance'] = self._cosine_distance(
-                ranked_df,
-                energy,
-                valence,
-            )
+        ranked_df['distance'] = self._cosine_distance(
+            ranked_df,
+            energy,
+            valence,
+        )
 
         return ranked_df.sort_values(
             by=['distance', 'popularity', 'track_id'],

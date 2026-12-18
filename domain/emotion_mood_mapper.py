@@ -1,5 +1,6 @@
 """Map individual emotions using the coordinates from the evaluation."""
 
+import csv
 from typing import Dict, List
 
 from pathlib import Path
@@ -14,14 +15,12 @@ class EmotionMoodMapper(MoodMapperStrategy):
         """Loading the values from pre-pcessed data"""
         emotion_data_path = Path(__file__).resolve().parents[1] / 'data/processed/emotions_values.csv'
         self.EMOTION_COORDINATES = {}
-        with open(emotion_data_path, 'r') as f:
-            next(f)  # Skip header
-            for line in f:
-                parts = line.strip().split(',')
-                emotion = parts[0]
-                energy = float(parts[1])
-                valence = float(parts[2])
-                self.EMOTION_COORDINATES[emotion] = {'energy': energy, 'valence': valence}
+        with open(emotion_data_path, 'r', newline='', encoding='utf-8') as f:
+            for row in csv.DictReader(f):
+                self.EMOTION_COORDINATES[row['term']] = {
+                    'energy': float(row['arousal']),
+                    'valence': float(row['valence']),
+                }
 
     def map(self, moods: List[Mood]) -> Dict[str, float]:
         """Average individual coordinates weighted by classifier scores.
@@ -39,7 +38,7 @@ class EmotionMoodMapper(MoodMapperStrategy):
         if total_score == 0:
             raise ValueError('Total mood score cannot be zero')
 
-        return {
+        features = {
             axis: float(
                 sum(
                     mood.score * self.EMOTION_COORDINATES[mood.label][axis]
@@ -48,3 +47,8 @@ class EmotionMoodMapper(MoodMapperStrategy):
             )
             for axis in ('energy', 'valence')
         }
+        print(
+            f"Arousal (energy) calculado: {features['energy']:.4f}\n"
+            f"Valence calculada: {features['valence']:.4f}"
+        )
+        return features
